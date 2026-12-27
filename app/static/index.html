@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeadRescue FDE</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header>
+  <h1>LeadRescue FDE</h1>
+  <div class="sub">From messy legacy CRM to a safe AI Relationship Manager.
+  The FDE order of operations: <b>measure the mess → make data trustworthy →
+  expose safe tools → gate consequential actions → prove it with evidence.</b></div>
+</header>
+<div class="steps">
+  <span class="step"><b>1</b> Audit legacy</span>
+  <span class="step"><b>2</b> Migrate + reconcile</span>
+  <span class="step"><b>3</b> Human merge review</span>
+  <span class="step"><b>4</b> Agent proposes via MCP</span>
+  <span class="step"><b>5</b> Human approves exact action</span>
+  <span class="step"><b>6</b> Outbox + audit proof</span>
+</div>
+<main>
+  <section class="card">
+    <h2>Phase 1–2 · Audit, then migrate</h2>
+    <div class="why">Why: you cannot fix what you have not measured, and you must
+    never deploy an agent on data you cannot trust. Migration accounts for every
+    legacy record — migrated, merged, or quarantined with a reason.</div>
+    <button onclick="runAudit()">Run legacy audit</button>
+    <button onclick="runMigrate()">Migrate + reconcile</button>
+    <button class="secondary" onclick="resetAll()">Reset demo</button>
+    <pre id="phase12">Start with the audit. Notice: nothing changes yet — an FDE measures first.</pre>
+  </section>
+
+  <section class="card">
+    <h2>Proof dashboard</h2>
+    <div class="why">Why: "it works" is a claim. These numbers are the evidence a
+    customer manager can check.</div>
+    <div class="metrics" id="metrics"></div>
+    <pre id="reconciliation">Reconciliation appears after migration.</pre>
+  </section>
+
+  <section class="card wide">
+    <h2>Clean leads (trusted model)</h2>
+    <div class="why">One row per real person. Consent and Qualified-message history are
+    now facts the database enforces, not guesses in a spreadsheet column.</div>
+    <div id="leads"><span class="empty">No clean leads yet — run the migration.</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Phase 3 · Uncertain identity review</h2>
+    <div class="why">Exact phone match merges automatically. Same name + same last-4
+    digits might be two different people — automation stops, a human decides.</div>
+    <div id="reviews"><span class="empty">Nothing to review yet.</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Quarantine</h2>
+    <div class="why">Bad records are isolated with reasons, never silently deleted and
+    never shown to the agent.</div>
+    <div id="quarantine"><span class="empty">Empty until migration runs.</span></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Phase 4–5 · Agent + human approval gates</h2>
+    <div class="why">The agent investigates through MCP read tools, then proposes exact
+    actions. Outbound messages need a sales manager; booking a visit needs an RM.
+    Opted-out and unknown-consent leads are denied by code — try Sana and Meera.</div>
+    <div>
+      <button class="secondary" onclick="preset('LEAD-9876543210')">Aarav: qualify + book visit</button>
+      <button class="secondary" onclick="preset('LEAD-9812345678')">Sana: opted out (must block)</button>
+      <button class="secondary" onclick="preset('LEAD-9900112233')">Rohan: Qualified already sent</button>
+      <button class="secondary" onclick="preset('LEAD-9632587410')">Meera: consent unknown (must block)</button>
+    </div>
+    <div style="margin-top:10px">
+      <select id="leadSelect"></select>
+      <select id="projectSelect"></select>
+      <input id="visitAt" type="text" value="2026-12-28 11:00" size="16">
+      <select id="roleSelect">
+        <option value="sales_manager">Acting role: sales manager</option>
+        <option value="rm">Acting role: RM</option>
+      </select>
+      <button onclick="runAgent()">Run agent</button>
+    </div>
+    <pre id="agentOut">Agent output appears here.</pre>
+    <h3 style="margin:14px 0 6px;font-size:15px">Approval inbox</h3>
+    <div id="approvals"><span class="empty">No approvals yet.</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Outbox (messages actually sent)</h2>
+    <div class="why">In production this is WhatsApp. Here it is a table, so you can
+    inspect exactly what would have been sent — and count the Qualified messages.</div>
+    <div id="outbox"><span class="empty">Nothing sent yet. Approval comes first.</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Site visits</h2>
+    <div class="why">Legacy free-text visits, cleaned and deduplicated, plus new
+    visits the agent books after approval.</div>
+    <div id="visits"><span class="empty">No visits yet.</span></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Audit trail (the CCTV)</h2>
+    <div class="why">Every audit, migration, proposal, denial, approval and execution —
+    who, what, when. This is how an FDE answers "why did the agent do that?"</div>
+    <pre id="auditTrail">No events yet.</pre>
+  </section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>

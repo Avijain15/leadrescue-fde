@@ -1,0 +1,9 @@
+services:
+  leadrescue:
+    build: .
+    ports:
+      - "8766:8766"
+    volumes:
+      - leadrescue-data:/app/data
+volumes:
+  leadrescue-data:
