@@ -3,116 +3,175 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LeadRescue FDE</title>
+<title>LeadRescue — FDE Console</title>
 <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<header>
-  <h1>LeadRescue FDE</h1>
-  <div class="sub">From messy legacy CRM to a safe AI Relationship Manager.
-  The FDE order of operations: <b>measure the mess → make data trustworthy →
-  expose safe tools → gate consequential actions → prove it with evidence.</b></div>
-</header>
-<div class="steps">
-  <span class="step"><b>1</b> Audit legacy</span>
-  <span class="step"><b>2</b> Migrate + reconcile</span>
-  <span class="step"><b>3</b> Human merge review</span>
-  <span class="step"><b>4</b> Agent proposes via MCP</span>
-  <span class="step"><b>5</b> Human approves exact action</span>
-  <span class="step"><b>6</b> Outbox + audit proof</span>
-</div>
-<main>
-  <section class="card">
-    <h2>Phase 1–2 · Audit, then migrate</h2>
-    <div class="why">Why: you cannot fix what you have not measured, and you must
-    never deploy an agent on data you cannot trust. Migration accounts for every
-    legacy record — migrated, merged, or quarantined with a reason.</div>
-    <button onclick="runAudit()">Run legacy audit</button>
-    <button onclick="runMigrate()">Migrate + reconcile</button>
-    <button class="secondary" onclick="resetAll()">Reset demo</button>
-    <pre id="phase12">Start with the audit. Notice: nothing changes yet — an FDE measures first.</pre>
-  </section>
+<div class="aurora" aria-hidden="true"></div>
 
-  <section class="card">
-    <h2>Proof dashboard</h2>
-    <div class="why">Why: "it works" is a claim. These numbers are the evidence a
-    customer manager can check.</div>
-    <div class="metrics" id="metrics"></div>
-    <pre id="reconciliation">Reconciliation appears after migration.</pre>
-  </section>
-
-  <section class="card wide">
-    <h2>Clean leads (trusted model)</h2>
-    <div class="why">One row per real person. Consent and Qualified-message history are
-    now facts the database enforces, not guesses in a spreadsheet column.</div>
-    <div id="leads"><span class="empty">No clean leads yet — run the migration.</span></div>
-  </section>
-
-  <section class="card">
-    <h2>Phase 3 · Uncertain identity review</h2>
-    <div class="why">Exact phone match merges automatically. Same name + same last-4
-    digits might be two different people — automation stops, a human decides.</div>
-    <div id="reviews"><span class="empty">Nothing to review yet.</span></div>
-  </section>
-
-  <section class="card">
-    <h2>Quarantine</h2>
-    <div class="why">Bad records are isolated with reasons, never silently deleted and
-    never shown to the agent.</div>
-    <div id="quarantine"><span class="empty">Empty until migration runs.</span></div>
-  </section>
-
-  <section class="card wide">
-    <h2>Phase 4–5 · Agent + human approval gates</h2>
-    <div class="why">The agent investigates through MCP read tools, then proposes exact
-    actions. Outbound messages need a sales manager; booking a visit needs an RM.
-    Opted-out and unknown-consent leads are denied by code — try Sana and Meera. The LLM only proposes; validation, policy and your approval still decide.</div>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">LR</div>
     <div>
-      <button class="secondary" onclick="preset('LEAD-9876543210')">Aarav: qualify + book visit</button>
-      <button class="secondary" onclick="preset('LEAD-9812345678')">Sana: opted out (must block)</button>
-      <button class="secondary" onclick="preset('LEAD-9900112233')">Rohan: Qualified already sent</button>
-      <button class="secondary" onclick="preset('LEAD-9632587410')">Meera: consent unknown (must block)</button>
+      <div class="brand-name">LeadRescue</div>
+      <div class="brand-sub">Forward Deployed Engineer console</div>
     </div>
-    <div style="margin-top:10px">
-      <select id="leadSelect"></select>
-      <select id="projectSelect"></select>
-      <input id="visitAt" type="text" value="2026-12-28 11:00" size="16">
-      <select id="plannerSelect">
-        <option value="auto">Planner: auto (LLM if key set)</option>
-        <option value="llm">Planner: LLM</option>
-        <option value="rules">Planner: rules</option>
-      </select>
-      <select id="roleSelect">
-        <option value="sales_manager">Acting role: sales manager</option>
-        <option value="rm">Acting role: RM</option>
-      </select>
-      <button onclick="runAgent()">Run agent</button>
+  </div>
+  <div class="topbar-right">
+    <span id="plannerStatus" class="status-pill">Planner: checking…</span>
+    <button class="btn ghost" onclick="resetAll()">Reset demo</button>
+  </div>
+</header>
+
+<section class="hero">
+  <p class="eyebrow">Legacy CRM rescue · Safe AI Relationship Manager</p>
+  <h1>From messy legacy data<br>to an agent you can <span class="grad">actually trust.</span></h1>
+  <p class="hero-sub">Measure the mess. Make the data trustworthy. Expose safe tools.
+  Gate every consequential action behind a human. Then prove it with evidence.</p>
+
+  <ol class="journey" id="journey">
+    <li data-step="audit"><span class="dot">1</span><div><b>Audit</b><small>Measure the mess</small></div></li>
+    <li data-step="migrate"><span class="dot">2</span><div><b>Migrate</b><small>Reconcile every record</small></div></li>
+    <li data-step="review"><span class="dot">3</span><div><b>Review</b><small>Human decides identity</small></div></li>
+    <li data-step="agent"><span class="dot">4</span><div><b>Agent</b><small>Proposes via MCP</small></div></li>
+    <li data-step="approve"><span class="dot">5</span><div><b>Approve</b><small>Exact action, signed</small></div></li>
+    <li data-step="proof"><span class="dot">6</span><div><b>Proof</b><small>Outbox + audit trail</small></div></li>
+  </ol>
+</section>
+
+<main>
+  <section class="kpis" id="metrics" aria-label="Proof metrics"></section>
+
+  <div class="layout">
+    <div class="column">
+      <section class="card">
+        <div class="card-head">
+          <span class="phase">Phase 1–2</span>
+          <h2>Audit, then migrate</h2>
+          <p>You cannot fix what you have not measured — and you never deploy an
+          agent on data you cannot trust. Every legacy record ends up migrated,
+          merged, or quarantined with a reason.</p>
+        </div>
+        <div class="actions">
+          <button class="btn primary" onclick="runAudit()">Run legacy audit</button>
+          <button class="btn" onclick="runMigrate()">Migrate + reconcile</button>
+        </div>
+        <div id="phase12" class="result empty-state">
+          Start with the audit. Nothing changes yet — an FDE measures first.
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="phase">Phase 4–5</span>
+          <h2>Agent studio</h2>
+          <p>The agent investigates through MCP read tools, then proposes exact
+          actions. The LLM only proposes — validation, policy and your approval
+          still decide. Try Sana and Meera: both must be blocked by code.</p>
+        </div>
+
+        <div class="presets">
+          <button class="chip" onclick="preset('LEAD-9876543210')">Aarav · qualify + book</button>
+          <button class="chip danger-chip" onclick="preset('LEAD-9812345678')">Sana · opted out</button>
+          <button class="chip" onclick="preset('LEAD-9900112233')">Rohan · already sent</button>
+          <button class="chip danger-chip" onclick="preset('LEAD-9632587410')">Meera · consent unknown</button>
+        </div>
+
+        <div class="form-grid">
+          <label>Lead<select id="leadSelect"></select></label>
+          <label>Project<select id="projectSelect"></select></label>
+          <label>Site visit at<input id="visitAt" type="text" value="2026-12-28 11:00"></label>
+          <label>Planner
+            <select id="plannerSelect">
+              <option value="auto">Auto — LLM if key set</option>
+              <option value="llm">LLM</option>
+              <option value="rules">Rules</option>
+            </select>
+          </label>
+          <label>Acting role
+            <select id="roleSelect">
+              <option value="sales_manager">Sales manager</option>
+              <option value="rm">Relationship manager</option>
+            </select>
+          </label>
+          <button class="btn primary run" onclick="runAgent()">Run agent →</button>
+        </div>
+
+        <div id="agentOut" class="result empty-state">Agent output appears here.</div>
+
+        <h3 class="subhead">Approval inbox <span id="approvalCount" class="count"></span></h3>
+        <div id="approvals"><p class="empty-state">No approvals yet.</p></div>
+      </section>
     </div>
-    <pre id="agentOut">Agent output appears here.</pre>
-    <h3 style="margin:14px 0 6px;font-size:15px">Approval inbox</h3>
-    <div id="approvals"><span class="empty">No approvals yet.</span></div>
+
+    <div class="column">
+      <section class="card">
+        <div class="card-head">
+          <span class="phase">Evidence</span>
+          <h2>Reconciliation</h2>
+          <p>“It works” is a claim. These numbers are what a customer manager can check.</p>
+        </div>
+        <div id="reconciliation" class="result empty-state">Appears after migration.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="phase">Phase 3</span>
+          <h2>Identity review</h2>
+          <p>Exact phone matches merge automatically. Same name + same last-4 digits
+          might be two people — automation stops, a human decides.</p>
+        </div>
+        <div id="reviews"><p class="empty-state">Nothing to review yet.</p></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="phase">Safety</span>
+          <h2>Quarantine</h2>
+          <p>Bad records are isolated with reasons — never silently deleted,
+          never shown to the agent.</p>
+        </div>
+        <div id="quarantine"><p class="empty-state">Empty until migration runs.</p></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="phase">Phase 6</span>
+          <h2>Outbox</h2>
+          <p>Messages actually sent. In production this is WhatsApp; here you can
+          inspect exactly what would have gone out.</p>
+        </div>
+        <div id="outbox"><p class="empty-state">Nothing sent yet. Approval comes first.</p></div>
+        <h3 class="subhead">Site visits</h3>
+        <div id="visits"><p class="empty-state">No visits yet.</p></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="phase">Trusted model</span>
+      <h2>Clean leads</h2>
+      <p>One row per real person. Consent and Qualified-message history are facts
+      the database enforces — not guesses in a spreadsheet column.</p>
+    </div>
+    <div id="leads"><p class="empty-state">No clean leads yet — run the migration.</p></div>
   </section>
 
   <section class="card">
-    <h2>Outbox (messages actually sent)</h2>
-    <div class="why">In production this is WhatsApp. Here it is a table, so you can
-    inspect exactly what would have been sent — and count the Qualified messages.</div>
-    <div id="outbox"><span class="empty">Nothing sent yet. Approval comes first.</span></div>
+    <div class="card-head">
+      <span class="phase">CCTV</span>
+      <h2>Audit trail</h2>
+      <p>Every audit, migration, proposal, denial, approval and execution.
+      This is how an FDE answers “why did the agent do that?”</p>
+    </div>
+    <div id="auditTrail"><p class="empty-state">No events yet.</p></div>
   </section>
 
-  <section class="card">
-    <h2>Site visits</h2>
-    <div class="why">Legacy free-text visits, cleaned and deduplicated, plus new
-    visits the agent books after approval.</div>
-    <div id="visits"><span class="empty">No visits yet.</span></div>
-  </section>
-
-  <section class="card wide">
-    <h2>Audit trail (the CCTV)</h2>
-    <div class="why">Every audit, migration, proposal, denial, approval and execution —
-    who, what, when. This is how an FDE answers "why did the agent do that?"</div>
-    <pre id="auditTrail">No events yet.</pre>
-  </section>
+  <footer>
+    LeadRescue FDE · synthetic data · messages land in an inspectable outbox ·
+    <a href="/docs">API docs</a> · <a href="/health">health</a>
+  </footer>
 </main>
 <script src="/static/app.js"></script>
 </body>
