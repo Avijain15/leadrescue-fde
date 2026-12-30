@@ -106,9 +106,11 @@ async function refresh() {
     <small>${esc(q.reason)}</small></div>`).join('')
     : '<p class="empty-state">Empty until migration runs.</p>';
 
-  const pending = s.approvals.filter(a => a.status === 'pending').length;
-  $('approvalCount').textContent = pending ? `· ${pending} waiting` : '';
-  $('approvals').innerHTML = s.approvals.length ? s.approvals.map(a => {
+  const pendingList = s.approvals.filter(a => a.status === 'pending');
+  const decidedList = s.approvals.filter(a => a.status !== 'pending');
+  $('approvalCount').textContent = pendingList.length
+    ? `· ${pendingList.length} waiting for your decision` : '· nothing waiting';
+  const renderApproval = a => {
     const args = JSON.parse(a.arguments);
     const preview = a.tool_name === 'send_whatsapp_message'
       ? `<div class="msg-preview">${esc(args.body)}</div>
@@ -117,17 +119,22 @@ async function refresh() {
         ? `<div class="kv">Book <b>${esc(title(args.project_id))}</b> at <b>${esc(args.scheduled_at)}</b> for <b>${esc(args.lead_id)}</b></div>`
         : `<div class="kv">Set status of <b>${esc(args.lead_id)}</b> to <b>${esc(title(args.new_status))}</b></div>`;
     return `<div class="approval ${esc(a.status)}">
-      <div class="approval-head"><b>#${a.id} · ${esc(title(a.tool_name))}</b>
+      <div class="approval-head"><b>${esc(title(a.tool_name))}</b>
         <span class="pill ${esc(a.status)}">${esc(title(a.status))}</span>
-        <small>needs ${esc(title(a.required_role))}${a.decided_by ? ` · decided by ${esc(a.decided_by)}` : ''}</small></div>
+        <small>run #${a.run_id} · slip #${a.id} · needs ${esc(title(a.required_role))}${a.decided_by ? ` · decided by ${esc(a.decided_by)}` : ''}</small></div>
       ${preview}
       <details><summary>Exact arguments (what approval signs)</summary>
         <pre>${esc(JSON.stringify(args, null, 2))}</pre></details>
       ${a.status === 'pending' ? `<div class="actions">
-        <button class="btn small primary" onclick="decide(${a.id},true)">Approve exact action</button>
-        <button class="btn small danger" onclick="decide(${a.id},false)">Reject</button></div>` : ''}
+        <button class="btn small primary" onclick="decide(${a.id},true)">Approve — execute this</button>
+        <button class="btn small danger" onclick="decide(${a.id},false)">Reject — do nothing</button></div>` : ''}
     </div>`;
-  }).join('') : '<p class="empty-state">No approvals yet.</p>';
+  };
+  $('approvals').innerHTML =
+    (pendingList.length ? pendingList.map(renderApproval).join('')
+      : '<p class="empty-state">Nothing waiting. Run the agent and its proposal slips will appear here.</p>')
+    + (decidedList.length ? `<details><summary>History — ${decidedList.length} already decided (approved/rejected)</summary>
+        <div style="margin-top:12px">${decidedList.map(renderApproval).join('')}</div></details>` : '');
 
   $('outbox').innerHTML = s.outbox.length ? s.outbox.map(o => `
     <div class="list-item"><span class="pill approved">${esc(o.template)}</span>
