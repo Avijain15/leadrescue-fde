@@ -63,6 +63,24 @@ Run the tests:
 7. **Check the outbox + audit trail** — exactly what was sent, who
    approved it, and why the agent did everything it did.
 
+## LLM planner (optional, real model)
+
+The agent brain can be a real LLM — Gemini, OpenAI, or any
+OpenAI-compatible endpoint (Groq, Ollama, ...). The LLM only *proposes*
+structured actions; validation, policy and human approval still decide.
+
+```bash
+export GEMINI_API_KEY=...        # or OPENAI_API_KEY / LLM_API_KEY
+.venv/bin/uvicorn app.main:app --port 8766
+```
+
+Then pick **Planner: LLM** in the console (or `auto`, the default: LLM
+when a key is set, rules otherwise). No key = transparent rule planner,
+so the project always runs end to end. LLM failures (timeout, malformed
+JSON, invalid proposals) fall back to rules and are audited. The prompt
+never contains the lead's phone or email. See `.env.example` and
+[agent.md](agent.md#8-planner-llm-integration).
+
 ## Safety rules enforced in code, not prompts
 
 - **Opt-out wins**: one STOP in any duplicate row = opted out everywhere.
@@ -82,7 +100,7 @@ app/
 ├── main.py          # entrypoint: wires API + frontend
 ├── config.py        # environment-based configuration
 ├── api/             # thin HTTP routes + Pydantic schemas
-├── agent/           # planner (proposes) + service (approval flow)
+├── agent/           # rule + LLM planners, validation, approval flow
 ├── domain/          # policy guard: auto / approval / deny + roles
 ├── mcp/             # MCP server (tools) + client
 ├── data/            # audit, migration, normalise, schema, seed, store
@@ -97,9 +115,9 @@ scripts/             # workbook generator
 - Synthetic data, SQLite, messages land in an outbox table — no real
   WhatsApp sending. Swapping in the WhatsApp Business API changes one
   MCP tool (`send_whatsapp_message`).
-- The planner is transparent rules, not an LLM — deliberately, so every
-  decision is visible and testable. The LLM swap point and its guardrails
-  are specified in [agent.md](agent.md#8-planner-rules-today-llm-tomorrow).
+- The LLM planner is optional and provider-agnostic; without a key the
+  transparent rule planner runs. Either way, proposals pass validation,
+  policy and human approval before anything executes.
 - Identity resolution is phone-first. Production adds email/name scoring
   with the same rule: below the confidence threshold, a human decides.
 - Production hardening path (PostgreSQL, SSO, tenancy, webhooks, evals)

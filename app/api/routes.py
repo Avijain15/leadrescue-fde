@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException
 
 from app.agent.service import decide_approval, run_agent
 from app.api.schemas import AgentRunRequest, ApprovalDecision, ReviewDecision
+from app.config import llm_settings
 from app.data.audit import run_audit
 from app.data.migration import run_migration
 from app.data.store import audit, connect, init_db, now
@@ -51,6 +52,12 @@ def create_router(db_path: str | Path) -> APIRouter:
                 "reconciliation": (
                     json.loads(migration["reconciliation"]) if migration else None
                 ),
+                "planner": {
+                    "default": llm_settings().default_planner,
+                    "llm_configured": llm_settings().configured,
+                    "provider": llm_settings().provider,
+                    "model": llm_settings().model or None,
+                },
                 "metrics": {
                     "clean_leads": conn.execute(
                         "SELECT COUNT(*) FROM leads"
@@ -129,7 +136,12 @@ def create_router(db_path: str | Path) -> APIRouter:
     async def agent_run(body: AgentRunRequest) -> dict[str, Any]:
         try:
             return await run_agent(
-                db_path, body.lead_id, body.intent, body.project_id, body.visit_at
+                db_path,
+                body.lead_id,
+                body.intent,
+                body.project_id,
+                body.visit_at,
+                planner_mode=body.planner,
             )
         except RuntimeError as exc:
             raise HTTPException(400, str(exc)) from exc

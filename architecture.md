@@ -248,7 +248,7 @@ this becomes a React/Next.js RM console; the API contract stays the same.
 | Python + FastAPI | Fast to build, typed, OpenAPI for free | Same; add auth (SSO/OIDC), rate limits |
 | SQLite | Zero-setup, constraints + indexes still real | PostgreSQL (same schema, `pgvector` if RAG joins) |
 | MCP over stdio | Real protocol, local-host pattern (Claude Desktop/Cursor style) | MCP over HTTP/SSE behind customer firewall |
-| Rule planner | Transparent, deterministic, testable, no API key | LLM planner — only `app/agent/planner.py` changes |
+| Dual planner | Rules (deterministic, no key) + LLM (Gemini/OpenAI-compatible) behind one interface | Fine-tuned / multi-model routing; evals gate every change |
 | Outbox table | Inspect exactly what would be sent | WhatsApp Business API / AiSensy / Zoho SalesIQ |
 | Vanilla JS frontend | One-command run, no build toolchain | React + TypeScript RM console |
 
@@ -265,7 +265,7 @@ this becomes a React/Next.js RM console; the API contract stays the same.
 4. **Messaging:** WhatsApp template approval workflow, delivery/read
    webhooks updating `message_log`, opt-out webhook writing consent
    events in real time.
-5. **Agent quality:** golden-dataset evals for planner proposals,
+5. **Agent quality:** LLM planner is live behind validation + policy + approval; golden-dataset evals for proposals,
    approval-rate and override-rate dashboards, cost/latency tracing.
 6. **Reliability:** queue-backed execution with retries (idempotency keys
    already make this safe), dead-letter queue, SLOs on first response.

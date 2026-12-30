@@ -90,7 +90,8 @@ async function runAgent() {
   try {
     const out = await api('/api/agent/run', {method:'POST', body: JSON.stringify({
       lead_id: $('leadSelect').value, intent:'qualify_and_book',
-      project_id: $('projectSelect').value, visit_at: $('visitAt').value })});
+      project_id: $('projectSelect').value, visit_at: $('visitAt').value,
+      planner: $('plannerSelect').value })});
     $('agentOut').textContent = JSON.stringify(out, null, 2);
   } catch (e) { $('agentOut').textContent = 'Error: ' + e.message +
     '\n(Have you run the migration? The agent only sees trusted data.)'; }

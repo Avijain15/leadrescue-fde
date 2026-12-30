@@ -105,29 +105,47 @@ Run status is derived from its approvals, never set optimistically.
 | Tool execution error | Surfaced to caller; approval not marked approved |
 | Re-migration after sends | Message history preserved; Qualified cannot re-send |
 
-## 8. Planner: rules today, LLM tomorrow
+## 8. Planner: LLM integration
 
-v1 planner is transparent rules — deterministic, testable, no API key.
-This is deliberate: the safety architecture must be proven before the
-brain gets creative.
+Two brains, one safety architecture:
 
-To swap in an LLM planner, replace only `plan_actions()` in
-`app/agent/planner.py` with a model that receives the MCP tool list and
-the lead context and returns proposed tool calls. Everything downstream
-— policy guard, approval inbox, role checks, idempotency, audit — is
-unchanged, because safety was never delegated to the planner.
+| Mode | Brain | When |
+|------|-------|------|
+| `rules` | Transparent deterministic planner (`app/agent/planner.py`) | No API key, tests, fallback |
+| `llm` | Real model via OpenAI-compatible API (`app/agent/llm_planner.py`) | Key configured |
+| `auto` (default) | LLM if a key is set, else rules | Normal operation |
 
-**Non-negotiable when adding the LLM:**
+Providers resolve from the environment (see `.env.example`):
+`LLM_API_KEY`+`LLM_BASE_URL`+`LLM_MODEL` (generic/Groq/Ollama),
+`GEMINI_API_KEY` (Gemini OpenAI-compatible endpoint, default model
+`gemini-2.5-flash`), or `OPENAI_API_KEY` (default `gpt-4o-mini`).
 
-- Structured outputs only (tool name + typed arguments), validated
-  against the MCP input schemas before policy check.
-- The model never sees legacy tables, opted-out leads' message bodies,
-  or credentials.
-- Golden-dataset evals: proposal quality, denial correctness, and
-  "must never propose" cases (opted-out, unknown consent, already-sent)
-  run in CI before any prompt/model change ships.
-- Approval-rate and human-override-rate tracked as quality metrics;
-  a falling approval rate is a planner regression signal.
+How an LLM proposal earns the right to be approved:
+
+1. **Structured output only** — the model must return
+   `{"proposals": [...], "reasoning": "..."}` at temperature 0.2.
+2. **Redacted context** — the prompt contains name, status, consent,
+   projects and history. Never phone, never email, never credentials.
+3. **Validation** (`app/agent/validation.py`) — tool allow-list, exact
+   argument schema, lead_id must match the lead being worked,
+   project/visit must match the human request, bounded message body.
+   Invalid proposals are rejected with reasons and audited.
+4. **Policy guard** — unchanged. A jailbroken model proposing a message
+   to an opted-out lead is denied exactly like a rule proposal.
+5. **Human approval** — unchanged. The manager approves the exact
+   LLM-written wording before anything sends.
+6. **Fallback** — timeout, HTTP error, malformed JSON or all-invalid
+   proposals fall back to the rule planner (unless
+   `LLM_FALLBACK_TO_RULES=false`), recorded as `rules-fallback` in the
+   audit log with the reason. The agent degrades, it does not die.
+
+Every run audits `planner_used` with planner, provider, model, reasoning,
+rejected proposals and any fallback reason — so "which brain proposed
+this, and what did it try that we rejected?" is always answerable.
+
+Quality loop for production: golden-dataset evals (proposal quality +
+"must never propose" cases: opted-out, unknown consent, already-sent),
+approval-rate / override-rate dashboards, cost + latency tracing per run.
 
 ## 9. What the agent must never do
 

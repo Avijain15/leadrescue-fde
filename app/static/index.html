@@ -66,7 +66,7 @@
     <h2>Phase 4–5 · Agent + human approval gates</h2>
     <div class="why">The agent investigates through MCP read tools, then proposes exact
     actions. Outbound messages need a sales manager; booking a visit needs an RM.
-    Opted-out and unknown-consent leads are denied by code — try Sana and Meera.</div>
+    Opted-out and unknown-consent leads are denied by code — try Sana and Meera. The LLM only proposes; validation, policy and your approval still decide.</div>
     <div>
       <button class="secondary" onclick="preset('LEAD-9876543210')">Aarav: qualify + book visit</button>
       <button class="secondary" onclick="preset('LEAD-9812345678')">Sana: opted out (must block)</button>
@@ -77,6 +77,11 @@
       <select id="leadSelect"></select>
       <select id="projectSelect"></select>
       <input id="visitAt" type="text" value="2026-12-28 11:00" size="16">
+      <select id="plannerSelect">
+        <option value="auto">Planner: auto (LLM if key set)</option>
+        <option value="llm">Planner: LLM</option>
+        <option value="rules">Planner: rules</option>
+      </select>
       <select id="roleSelect">
         <option value="sales_manager">Acting role: sales manager</option>
         <option value="rm">Acting role: RM</option>

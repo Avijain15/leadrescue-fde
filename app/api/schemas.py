@@ -19,6 +19,7 @@ class AgentRunRequest(BaseModel):
     intent: str = "qualify_and_book"
     project_id: str | None = None
     visit_at: str | None = None
+    planner: str = Field(default="auto", pattern="^(auto|llm|rules)$")
 
 
 class ApprovalDecision(BaseModel):

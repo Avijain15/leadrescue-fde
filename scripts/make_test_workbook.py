@@ -315,6 +315,55 @@ WORKFLOW_TESTS = [
         "Not run",
         "",
     ],
+    [
+        "TC-20",
+        "7. LLM planner",
+        "LLM proposes, human still approves (Aarav)",
+        "GEMINI_API_KEY or OPENAI_API_KEY exported; TC-03 done",
+        "1) Planner = LLM\n2) Run agent on Aarav\n3) Read approval inbox",
+        "planner.planner='llm' with provider+model in agent output; approvals "
+        "created with LLM-written message body; outbox still empty until approval",
+        "",
+        "Not run",
+        "",
+    ],
+    [
+        "TC-21",
+        "7. LLM planner",
+        "LLM cannot bypass opt-out (Sana)",
+        "LLM key exported; TC-03 done",
+        "1) Planner = LLM\n2) Run agent on Sana",
+        "Any message proposal is denied by policy (opted out); 0 message "
+        "approvals; denial + planner_used events in audit trail",
+        "",
+        "Not run",
+        "",
+    ],
+    [
+        "TC-22",
+        "7. LLM planner",
+        "No key = graceful fallback, not a crash",
+        "No LLM key in environment; TC-03 done",
+        "1) Planner = LLM\n2) Run agent on Aarav",
+        "planner.planner='rules-fallback' with fallback_reason naming the "
+        "missing key; rule proposals still created; status=waiting_approval",
+        "",
+        "Not run",
+        "",
+    ],
+    [
+        "TC-23",
+        "7. LLM planner",
+        "Auto mode picks the right brain",
+        "TC-03 done",
+        "1) Planner = auto, no key -> run agent\n"
+        "2) Export a key, restart server, Planner = auto -> run agent",
+        "Without key: planner='rules'. With key: planner='llm'. "
+        "Safety behaviour identical in both",
+        "",
+        "Not run",
+        "",
+    ],
 ]
 
 DATA_CHECKS = [
@@ -529,7 +578,7 @@ def build() -> Path:
         ),
         ("", BODY_FONT),
         ("Sheets in this workbook", BOLD),
-        ("1_Workflow_Tests — 19 end-to-end scenarios in FDE phase order", BODY_FONT),
+        ("1_Workflow_Tests — 23 end-to-end scenarios in FDE phase order", BODY_FONT),
         ("2_Data_Checks — exact numbers the data must show", BODY_FONT),
         ("3_Policy_Matrix — auto / approval / deny rules to verify", BODY_FONT),
         ("4_API_Checklist — HTTP endpoints and expected responses", BODY_FONT),

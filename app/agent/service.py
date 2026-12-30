@@ -12,7 +12,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from app.agent.planner import plan_actions
+from app.agent.llm_planner import PlannerError, plan
+from app.config import llm_settings
 from app.data.store import audit, connect, init_db, now
 from app.domain.policy import decide, role_can_approve
 from app.mcp.client import call_mcp_tool
@@ -24,6 +25,7 @@ async def run_agent(
     intent: str,
     project_id: str | None = None,
     visit_at: str | None = None,
+    planner_mode: str | None = None,
 ) -> dict[str, Any]:
     init_db(db_path)
     with connect(db_path) as conn:
@@ -33,7 +35,12 @@ async def run_agent(
             (lead_id, intent, now()),
         )
         run_id = cur.lastrowid
-        audit(conn, "run_started", {"lead_id": lead_id, "intent": intent}, run_id)
+        audit(
+            conn,
+            "run_started",
+            {"lead_id": lead_id, "intent": intent, "planner_mode": planner_mode},
+            run_id,
+        )
 
     # Step 1: investigate through MCP read tools (auto-approved by policy).
     lead = await call_mcp_tool(db_path, "get_lead_360", {"lead_id": lead_id})
@@ -46,8 +53,32 @@ async def run_agent(
             run_id,
         )
 
-    # Step 2: plan, then let the policy guard judge every proposal.
-    proposals = plan_actions(lead, intent, project_id, visit_at)
+    # Step 2: plan (LLM or rules), then let the policy guard judge every
+    # proposal. The planner only proposes; it can never execute or bypass
+    # validation, policy, or human approval.
+    mode = (planner_mode or llm_settings().default_planner or "auto").lower()
+    try:
+        result = await plan(lead, intent, project_id, visit_at, mode=mode)
+    except PlannerError as exc:
+        with connect(db_path) as conn:
+            conn.execute(
+                "UPDATE agent_runs SET status = 'planner_failed', summary = ?"
+                " WHERE id = ?",
+                (str(exc), run_id),
+            )
+            audit(conn, "planner_failed", {"error": str(exc)}, run_id)
+        raise
+    proposals = result.proposals
+    planner_info = {
+        "planner": result.planner,
+        "provider": result.provider,
+        "model": result.model,
+        "reasoning": result.reasoning,
+        "rejected_proposals": result.rejected,
+        "fallback_reason": result.fallback_reason,
+    }
+    with connect(db_path) as conn:
+        audit(conn, "planner_used", planner_info, run_id)
     approvals_created, blocked = [], []
     for proposal in proposals:
         decision = decide(proposal["tool_name"], proposal["arguments"], lead)
@@ -136,6 +167,7 @@ async def run_agent(
         },
         "approval_ids": approvals_created,
         "blocked": blocked,
+        "planner": planner_info,
     }
 
 
